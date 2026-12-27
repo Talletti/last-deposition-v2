@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070a08" />
+  <meta name="theme-color" content="#050505" />
   <title>LAST DEPOSITION</title>
   <style>
     :root {
-      --bg: #070a08;
-      --panel: #0c120e;
-      --phosphor: #7ef9a5;
-      --phosphor-dim: #3e965d;
-      --amber: #f5b942;
-      --danger: #ff5c5c;
-      --border: rgba(126, 249, 165, 0.25);
+      --black: #050505;
+      --paper: #f3f1ec;
+      --ink: #171717;
+      --muted: #66645f;
+      --white: #f5f5f5;
+      --white-dim: rgba(245, 245, 245, 0.65);
+      --line: rgba(245, 245, 245, 0.22);
+      --danger: #b91c1c;
     }
 
     * {
@@ -24,401 +25,573 @@
 
     html, body {
       height: 100%;
-      background: var(--bg);
-      color: var(--phosphor);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      overflow-x: hidden;
+      background: var(--black);
+      color: var(--white);
+      font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow: hidden;
+      user-select: none;
     }
 
-    .crt {
+    .stage {
       position: relative;
-      min-height: 100dvh;
-      padding: 24px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background:
-        radial-gradient(circle at center, rgba(126, 249, 165, 0.08) 0%, rgba(7, 10, 8, 0.96) 72%),
-        var(--bg);
-    }
-
-    .crt::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0) 0px,
-        rgba(0, 0, 0, 0) 2px,
-        rgba(0, 0, 0, 0.28) 3px,
-        rgba(0, 0, 0, 0.28) 4px
-      );
-      z-index: 10;
-    }
-
-    .crt::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.85);
-      z-index: 11;
-    }
-
-    .terminal {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      max-width: 640px;
-      border: 1px solid var(--border);
-      background: rgba(12, 18, 14, 0.92);
-      box-shadow: 0 0 32px rgba(126, 249, 165, 0.08);
-      padding: 24px 20px;
-    }
-
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
-      margin-bottom: 20px;
-      font-size: 12px;
-      color: var(--phosphor-dim);
-      letter-spacing: 0.08em;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--black);
     }
 
     .screen {
-      display: none;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
     }
 
     .screen.active {
-      display: block;
+      opacity: 1;
+      pointer-events: auto;
     }
 
-    h1 {
-      font-size: 20px;
-      margin-bottom: 10px;
-      letter-spacing: 0.08em;
-      text-shadow: 0 0 10px rgba(126, 249, 165, 0.35);
-    }
-
-    p {
-      font-size: 14px;
-      line-height: 1.7;
-      color: var(--phosphor-dim);
-      margin-bottom: 16px;
-    }
-
-    .boot-log {
-      font-size: 13px;
-      line-height: 1.85;
-      min-height: 220px;
-      margin-bottom: 18px;
-      white-space: pre-line;
-    }
-
-    .progress-wrap {
-      width: 100%;
-      height: 8px;
-      border: 1px solid var(--border);
-      background: #060907;
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--phosphor);
-      transition: width 0.25s linear;
-    }
-
-    .meta-row {
+    /* 1. Intro: Title only */
+    #introScreen {
       display: flex;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    .title-flicker {
+      font-size: clamp(28px, 6vw, 56px);
+      letter-spacing: 0.28em;
+      color: var(--white);
+      text-transform: uppercase;
+      opacity: 0;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    .skip-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 30;
+      background: transparent;
+      color: var(--white-dim);
+      border: 1px solid var(--line);
+      padding: 7px 12px;
+      font-family: inherit;
       font-size: 12px;
-      color: var(--phosphor-dim);
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      margin-bottom: 8px;
-      color: var(--phosphor);
-    }
-
-    input[type="text"],
-    input[type="number"] {
-      width: 100%;
-      padding: 12px 14px;
-      margin-bottom: 16px;
-      background: #060907;
-      border: 1px solid var(--border);
-      color: var(--phosphor);
-      font-family: inherit;
-      font-size: 15px;
-      outline: none;
-    }
-
-    input:focus {
-      border-color: var(--phosphor);
-      box-shadow: 0 0 10px rgba(126, 249, 165, 0.2);
-    }
-
-    .actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    button {
-      padding: 11px 16px;
-      background: var(--phosphor);
-      color: #070a08;
-      border: 1px solid var(--phosphor);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
       cursor: pointer;
     }
 
-    button.secondary {
-      background: transparent;
-      color: var(--phosphor);
-      border-color: var(--border);
+    /* 2. Desk / Camera transition */
+    #deskScreen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #090909;
     }
 
-    button.danger {
-      background: transparent;
-      color: var(--danger);
-      border-color: rgba(255, 92, 92, 0.5);
+    .camera-rig {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(0.76);
+      filter: grayscale(1) contrast(1.12) brightness(0.72);
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), filter 1.25s ease;
     }
 
-    .error {
-      color: var(--danger);
+    .camera-rig.zoomed {
+      transform: scale(1.14);
+      filter: grayscale(1) contrast(1.06) brightness(0.96);
+    }
+
+    .table-surface {
+      position: relative;
+      width: min(92vw, 540px);
+      aspect-ratio: 9 / 14;
+      max-height: 92dvh;
+      background:
+        radial-gradient(ellipse at 50% 46%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(0, 0, 0, 0.85) 100%),
+        repeating-linear-gradient(
+          90deg,
+          #1c1917 0px,
+          #26221f 3px,
+          #171412 6px
+        );
+      box-shadow: inset 0 0 110px #000, 0 24px 80px rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .paper {
+      position: relative;
+      width: 74%;
+      height: 78%;
+      background:
+        linear-gradient(165deg, rgba(255, 255, 255, 0.45), rgba(0, 0, 0, 0.06)),
+        var(--paper);
+      color: var(--ink);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.65),
+        inset 0 0 28px rgba(0, 0, 0, 0.12);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform: rotate(-0.8deg);
+    }
+
+    /* Far menu overlay */
+    .menu-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: rgba(0, 0, 0, 0.42);
+      transition: opacity 0.35s ease;
+    }
+
+    .menu-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-btn {
+      width: 210px;
+      padding: 13px 18px;
+      background: rgba(10, 10, 10, 0.88);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      font-family: inherit;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .menu-btn:hover {
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .settings-panel {
+      display: none;
+      width: min(84vw, 320px);
+      background: rgba(10, 10, 10, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      padding: 20px;
+      color: var(--white);
+    }
+
+    .settings-panel.open {
+      display: block;
+    }
+
+    .settings-panel h2 {
+      font-size: 15px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+    }
+
+    .setting-row {
+      margin-bottom: 14px;
       font-size: 13px;
+    }
+
+    .setting-row label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--white);
+    }
+
+    /* Job application paper content */
+    .paper-content {
+      opacity: 0;
+      transition: opacity 0.7s ease 0.45s;
+      font-size: 11.5px;
+      line-height: 1.65;
+    }
+
+    .camera-rig.zoomed .paper-content {
+      opacity: 1;
+    }
+
+    .paper-head {
+      border-bottom: 1px solid rgba(23, 23, 23, 0.35);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .paper-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .exp-box {
+      font-size: 10.5px;
+      color: var(--muted);
+      border-right: 2px solid rgba(23, 23, 23, 0.25);
+      padding-right: 8px;
       margin-bottom: 12px;
-      min-height: 18px;
     }
 
-    .dossier {
-      border: 1px dashed var(--border);
-      padding: 14px;
-      margin: 16px 0;
+    .field-line {
+      margin-bottom: 10px;
+    }
+
+    .field-line label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .field-line input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed rgba(23, 23, 23, 0.65);
+      color: var(--ink);
+      font-family: inherit;
       font-size: 13px;
-      line-height: 1.9;
+      padding: 3px 2px;
+      outline: none;
     }
 
-    .amber {
-      color: var(--amber);
+    .status-msg {
+      min-height: 18px;
+      font-size: 11px;
+      color: var(--danger);
+      margin-bottom: 8px;
+    }
+
+    .paper-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .paper-btn {
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .paper-btn.ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid rgba(23, 23, 23, 0.45);
+    }
+
+    .confirmed-box {
+      display: none;
+      border: 1px solid rgba(23, 23, 23, 0.4);
+      padding: 10px;
+      font-size: 11.5px;
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .confirmed-box.show {
+      display: block;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0.07;
+      background-image: radial-gradient(#fff 0.6px, transparent 0.6px);
+      background-size: 3px 3px;
     }
   </style>
 </head>
 <body>
-  <main class="crt">
-    <section class="terminal">
-      <div class="header">
-        <span>CASE // LAST-DEPOSITION</span>
-        <span id="statusTag">BOOTING</span>
+  <main class="stage">
+    <div class="grain"></div>
+
+    <!-- Intro: Name only (7s slow -> fast -> 7s solid) -->
+    <section id="introScreen" class="screen active" aria-label="Title intro">
+      <div id="titleText" class="title-flicker">LAST DEPOSITION</div>
+      <button id="skipIntroBtn" class="skip-btn" type="button">تخطي</button>
+    </section>
+
+    <!-- Desk / Menu / Close-up Application Paper -->
+    <section id="deskScreen" class="screen" aria-label="Application desk">
+      <div id="cameraRig" class="camera-rig">
+        <div class="table-surface">
+          <div class="paper">
+            <div class="paper-content">
+              <div class="paper-head">
+                <span>نموذج طلب توظيف // ملف 04</span>
+                <span>معتمد</span>
+              </div>
+              <div class="paper-title">طلب التحاق بالوظيفة</div>
+              <div class="exp-box">
+                الخبرات المسجلة: أرشفة السجلات الميدانية (4 سنوات)، مطابقة المحاضر الخطية، العمل تحت المناوبات الليلية.
+              </div>
+
+              <div id="formFields">
+                <div class="field-line">
+                  <label for="applicantName">الاسم الكامل</label>
+                  <input id="applicantName" type="text" maxlength="45" autocomplete="off" />
+                </div>
+                <div class="field-line">
+                  <label for="applicantAge">العمر (المسموح: 18 - 60)</label>
+                  <input id="applicantAge" type="number" min="1" max="120" inputmode="numeric" />
+                </div>
+                <div id="formError" class="status-msg"></div>
+                <div class="paper-actions">
+                  <button id="submitAppBtn" class="paper-btn" type="button">اعتماد الطلب</button>
+                </div>
+              </div>
+
+              <div id="confirmedBox" class="confirmed-box">
+                <div><strong>حالة الطلب:</strong> تم الاعتماد وحفظه على هذا الجهاز.</div>
+                <div><strong>الاسم:</strong> <span id="savedName"></span></div>
+                <div><strong>العمر:</strong> <span id="savedAge"></span></div>
+                <div class="paper-actions" style="margin-top: 10px;">
+                  <button id="resetAppBtn" class="paper-btn ghost" type="button">مسح البيانات</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- 1. 14-Second Boot Sequence -->
-      <div id="bootScreen" class="screen active">
-        <h1>تهيئة سجل التحقيق</h1>
-        <div id="bootLog" class="boot-log"></div>
-        <div class="progress-wrap">
-          <div id="progressBar" class="progress-bar"></div>
+      <!-- Far camera menu -->
+      <div id="menuOverlay" class="menu-overlay">
+        <div id="mainMenuButtons" style="display:flex; flex-direction:column; gap:14px;">
+          <button id="startBtn" class="menu-btn" type="button">ابدأ</button>
+          <button id="settingsBtn" class="menu-btn" type="button">الإعدادات</button>
         </div>
-        <div class="meta-row">
-          <span id="bootTimer">00 / 14s</span>
-          <button id="skipBootBtn" class="secondary" type="button">تخطي</button>
-        </div>
-      </div>
 
-      <!-- 2. Age Gate (18+) -->
-      <div id="ageScreen" class="screen">
-        <h1>تحقق الأهلية (18+)</h1>
-        <p>هذا الملف يحتوي على نصوص تحقيقية ومشاهد افتراضية مخصصة للبالغين فقط.</p>
-        <label for="ageInput">أدخل عمرك</label>
-        <input id="ageInput" type="number" min="1" max="120" placeholder="مثال: 21" />
-        <div id="ageError" class="error"></div>
-        <div class="actions">
-          <button id="ageSubmitBtn" type="button">تأكيد العمر</button>
-        </div>
-      </div>
-
-      <!-- 3. Investigator / Subject Name -->
-      <div id="nameScreen" class="screen">
-        <h1>تسجيل الهوية</h1>
-        <p>اكتب الاسم الذي سيظهر في محضر الإفادة الأخير.</p>
-        <label for="nameInput">الاسم</label>
-        <input id="nameInput" type="text" maxlength="40" placeholder="مثال: طارق" />
-        <div id="nameError" class="error"></div>
-        <div class="actions">
-          <button id="nameSubmitBtn" type="button">حفظ ومتابعة</button>
-        </div>
-      </div>
-
-      <!-- 4. Active Case Terminal -->
-      <div id="caseScreen" class="screen">
-        <h1>محضر الإفادة الأخير</h1>
-        <p class="amber">تمت مزامنة الجلسة محليًا عبر localStorage.</p>
-        <div class="dossier">
-          <div><strong>المحقق / المصرّح:</strong> <span id="dossierName"></span></div>
-          <div><strong>التحقق العمري:</strong> 18+ مؤكد (<span id="dossierAge"></span>)</div>
-          <div><strong>الحالة:</strong> التسجيل جاهز للمراجعة</div>
-        </div>
-        <div class="actions">
-          <button id="resetBtn" class="danger" type="button">مسح البيانات وإعادة البدء</button>
+        <div id="settingsPanel" class="settings-panel">
+          <h2>الإعدادات</h2>
+          <div class="setting-row">
+            <label for="volumeRange">
+              <span>مستوى الصوت</span>
+              <span id="volumeValue">60%</span>
+            </label>
+            <input id="volumeRange" type="range" min="0" max="100" value="60" />
+          </div>
+          <div class="setting-row">
+            <label>
+              <input id="grainToggle" type="checkbox" checked />
+              <span>حبيبات الكاميرا الواقعية</span>
+            </label>
+          </div>
+          <button id="backMenuBtn" class="menu-btn" style="width:100%; padding:10px; font-size:14px;" type="button">رجوع</button>
         </div>
       </div>
     </section>
   </main>
 
   <script>
-    const STORAGE_KEY = "last_deposition_state_v1";
-    const BOOT_DURATION_MS = 14000;
+    const STORAGE_KEY = "last_deposition_applicant_v1";
+    const MIN_AGE = 18;
+    const MAX_AGE = 60;
 
-    const screens = {
-      boot: document.getElementById("bootScreen"),
-      age: document.getElementById("ageScreen"),
-      name: document.getElementById("nameScreen"),
-      case: document.getElementById("caseScreen")
-    };
+    const introScreen = document.getElementById("introScreen");
+    const deskScreen = document.getElementById("deskScreen");
+    const titleText = document.getElementById("titleText");
+    const skipIntroBtn = document.getElementById("skipIntroBtn");
 
-    const statusTag = document.getElementById("statusTag");
-    const bootLog = document.getElementById("bootLog");
-    const progressBar = document.getElementById("progressBar");
-    const bootTimer = document.getElementById("bootTimer");
-    const skipBootBtn = document.getElementById("skipBootBtn");
+    const cameraRig = document.getElementById("cameraRig");
+    const menuOverlay = document.getElementById("menuOverlay");
+    const mainMenuButtons = document.getElementById("mainMenuButtons");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const startBtn = document.getElementById("startBtn");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const backMenuBtn = document.getElementById("backMenuBtn");
+    const volumeRange = document.getElementById("volumeRange");
+    const volumeValue = document.getElementById("volumeValue");
+    const grainToggle = document.getElementById("grainToggle");
+    const grain = document.querySelector(".grain");
 
-    const ageInput = document.getElementById("ageInput");
-    const ageError = document.getElementById("ageError");
-    const ageSubmitBtn = document.getElementById("ageSubmitBtn");
+    const applicantName = document.getElementById("applicantName");
+    const applicantAge = document.getElementById("applicantAge");
+    const formError = document.getElementById("formError");
+    const submitAppBtn = document.getElementById("submitAppBtn");
+    const formFields = document.getElementById("formFields");
+    const confirmedBox = document.getElementById("confirmedBox");
+    const savedName = document.getElementById("savedName");
+    const savedAge = document.getElementById("savedAge");
+    const resetAppBtn = document.getElementById("resetAppBtn");
 
-    const nameInput = document.getElementById("nameInput");
-    const nameError = document.getElementById("nameError");
-    const nameSubmitBtn = document.getElementById("nameSubmitBtn");
+    let audioCtx = null;
+    let introRaf = null;
+    let introDone = false;
 
-    const dossierName = document.getElementById("dossierName");
-    const dossierAge = document.getElementById("dossierAge");
-    const resetBtn = document.getElementById("resetBtn");
-
-    const bootLines = [
-      [0, "> MOUNTING CRT TAPE BUFFER..."],
-      [2500, "> CHECKING LOCAL STORAGE VAULT... OK"],
-      [5500, "> DECRYPTING ARCHIVE #09..."],
-      [9000, "> CALIBRATING PHOSPHOR SIGNAL..."],
-      [12000, "> READY FOR OPERATOR VERIFICATION."]
-    ];
-
-    let bootInterval = null;
-    let bootTimeout = null;
-
-    function loadState() {
+    function playClick() {
+      const vol = Number(volumeRange.value) / 100;
+      if (vol <= 0) return;
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-      } catch {
-        return {};
-      }
-    }
-
-    function saveState(patch) {
-      const next = { ...loadState(), ...patch };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
-    }
-
-    function showScreen(key, tagText) {
-      Object.values(screens).forEach((el) => el.classList.remove("active"));
-      screens[key].classList.add("active");
-      statusTag.textContent = tagText;
-    }
-
-    function routeFromState() {
-      const state = loadState();
-      if (!state.age || state.age < 18) {
-        showScreen("age", "AGE-GATE");
-        return;
-      }
-      if (!state.name) {
-        showScreen("name", "IDENTITY");
-        return;
-      }
-      dossierName.textContent = state.name;
-      dossierAge.textContent = state.age;
-      showScreen("case", "ONLINE");
-    }
-
-    function startBootSequence() {
-      const start = Date.now();
-      const shown = new Set();
-      bootLog.textContent = "";
-
-      bootInterval = setInterval(() => {
-        const elapsed = Date.now() - start;
-        const clamped = Math.min(elapsed, BOOT_DURATION_MS);
-        const seconds = Math.min(14, Math.floor(clamped / 1000));
-        const pct = (clamped / BOOT_DURATION_MS) * 100;
-
-        progressBar.style.width = `${pct}%`;
-        bootTimer.textContent = `${String(seconds).padStart(2, "0")} / 14s`;
-
-        for (const [at, line] of bootLines) {
-          if (elapsed >= at && !shown.has(at)) {
-            shown.add(at);
-            bootLog.textContent += (bootLog.textContent ? "\n" : "") + line;
-          }
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
-      }, 150);
-
-      bootTimeout = setTimeout(() => {
-        clearInterval(bootInterval);
-        progressBar.style.width = "100%";
-        bootTimer.textContent = "14 / 14s";
-        routeFromState();
-      }, BOOT_DURATION_MS);
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 140;
+        gain.gain.value = 0.05 * vol;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.045);
+      } catch {}
     }
 
-    skipBootBtn.addEventListener("click", () => {
-      clearInterval(bootInterval);
-      clearTimeout(bootTimeout);
-      routeFromState();
-    });
-
-    ageSubmitBtn.addEventListener("click", () => {
-      const age = Number(ageInput.value);
-      if (!Number.isFinite(age) || age < 18) {
-        ageError.textContent = "يجب أن يكون العمر 18 سنة أو أكثر للمتابعة.";
-        return;
+    function loadSaved() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
+      } catch {
+        return null;
       }
-      ageError.textContent = "";
-      saveState({ age });
-      routeFromState();
+    }
+
+    function renderSavedState() {
+      const data = loadSaved();
+      if (data && data.name && Number.isInteger(data.age) && data.age >= MIN_AGE && data.age <= MAX_AGE) {
+        savedName.textContent = data.name;
+        savedAge.textContent = data.age;
+        formFields.style.display = "none";
+        confirmedBox.classList.add("show");
+      } else {
+        formFields.style.display = "block";
+        confirmedBox.classList.remove("show");
+      }
+    }
+
+    function goToDesk() {
+      if (introDone) return;
+      introDone = true;
+      if (introRaf) cancelAnimationFrame(introRaf);
+      introScreen.classList.remove("active");
+      deskScreen.classList.add("active");
+      renderSavedState();
+    }
+
+    // 7s slow flicker -> accelerating flicker -> 7s solid
+    function runTitleSequence() {
+      const start = performance.now();
+      const slowEnd = 7000;
+      const fastEnd = 11500;
+      const totalEnd = 18500; // 7s slow + 4.5s accelerating + 7s solid
+
+      function frame(now) {
+        if (introDone) return;
+        const t = now - start;
+
+        if (t < slowEnd) {
+          const wave = (Math.sin((t / slowEnd) * Math.PI * 3) + 1) * 0.5;
+          titleText.style.opacity = (0.12 + wave * 0.78).toFixed(2);
+        } else if (t < fastEnd) {
+          const p = (t - slowEnd) / (fastEnd - slowEnd);
+          const freq = 6 + p * 28;
+          const pulse = Math.abs(Math.sin(t * 0.001 * freq * Math.PI));
+          titleText.style.opacity = (pulse > 0.35 ? 0.95 : 0.08).toFixed(2);
+        } else if (t < totalEnd) {
+          titleText.style.opacity = "1";
+        } else {
+          goToDesk();
+          return;
+        }
+
+        introRaf = requestAnimationFrame(frame);
+      }
+
+      introRaf = requestAnimationFrame(frame);
+    }
+
+    skipIntroBtn.addEventListener("click", () => {
+      playClick();
+      goToDesk();
     });
 
-    nameSubmitBtn.addEventListener("click", () => {
-      const name = nameInput.value.trim();
+    settingsBtn.addEventListener("click", () => {
+      playClick();
+      mainMenuButtons.style.display = "none";
+      settingsPanel.classList.add("open");
+    });
+
+    backMenuBtn.addEventListener("click", () => {
+      playClick();
+      settingsPanel.classList.remove("open");
+      mainMenuButtons.style.display = "flex";
+    });
+
+    volumeRange.addEventListener("input", () => {
+      volumeValue.textContent = `${volumeRange.value}%`;
+    });
+
+    grainToggle.addEventListener("change", () => {
+      grain.style.opacity = grainToggle.checked ? "0.07" : "0";
+    });
+
+    startBtn.addEventListener("click", () => {
+      playClick();
+      menuOverlay.classList.add("hidden");
+      cameraRig.classList.add("zoomed");
+    });
+
+    submitAppBtn.addEventListener("click", () => {
+      playClick();
+      const name = applicantName.value.trim();
+      const rawAge = applicantAge.value.trim();
+      const age = Number(rawAge);
+
       if (!name) {
-        nameError.textContent = "اكتب اسمًا صحيحًا قبل المتابعة.";
+        formError.textContent = "مرفوض: يجب كتابة الاسم.";
         return;
       }
-      nameError.textContent = "";
-      saveState({ name });
-      routeFromState();
+
+      if (!rawAge || !Number.isInteger(age) || age < MIN_AGE || age > MAX_AGE) {
+        formError.textContent = "مرفوض: العمر المسموح من 18 إلى 60 فقط.";
+        return;
+      }
+
+      formError.textContent = "";
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, age }));
+      renderSavedState();
     });
 
-    resetBtn.addEventListener("click", () => {
+    resetAppBtn.addEventListener("click", () => {
+      playClick();
       localStorage.removeItem(STORAGE_KEY);
-      ageInput.value = "";
-      nameInput.value = "";
-      startBootSequence();
-      showScreen("boot", "BOOTING");
+      applicantName.value = "";
+      applicantAge.value = "";
+      formError.textContent = "";
+      renderSavedState();
     });
 
-    startBootSequence();
+    runTitleSequence();
   </script>
 </body>
 </html>
